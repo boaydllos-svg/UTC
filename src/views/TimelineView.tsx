@@ -3,7 +3,15 @@ import { useCurrentProject, useStore } from '../store';
 import { EmptyState, Field, Input, Modal, MultiPicker, Select, Textarea, confirmDelete } from '../components/ui';
 import { createEvent } from '../lib/factories';
 import { includesQuery } from '../lib/utils';
-import { IMPORTANCE_LABEL, type Importance, type TimelineEvent } from '../types';
+import {
+  EVENT_KIND_LABEL,
+  IMPORTANCE_LABEL,
+  type EventKind,
+  type Importance,
+  type TimelineEvent,
+} from '../types';
+
+const KIND_ICON: Record<EventKind, string> = { reality: '●', memory: '↺', dream: '☾' };
 
 function move<T>(arr: T[], from: number, to: number): T[] {
   if (to < 0 || to >= arr.length) return arr;
@@ -19,12 +27,16 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
   const [editingId, setEditingId] = useState<string | null>(initialId ?? null);
   const [query, setQuery] = useState('');
   const [filterChar, setFilterChar] = useState('');
+  const [filterKind, setFilterKind] = useState<EventKind | ''>('');
+  const filtering = !!query || !!filterChar || !!filterKind;
 
   const events = project.events.filter(
     (e) =>
       (!query || includesQuery(e.title, query) || includesQuery(e.time, query) || includesQuery(e.description, query)) &&
-      (!filterChar || e.characterIds.includes(filterChar)),
+      (!filterChar || e.characterIds.includes(filterChar)) &&
+      (!filterKind || e.kind === filterKind),
   );
+  const kindCount = (k: EventKind) => project.events.filter((e) => e.kind === k).length;
   const editing = project.events.find((e) => e.id === editingId) ?? null;
   const nameOf = (id: string) => project.characters.find((c) => c.id === id)?.name;
   const placeOf = (id: string) => project.worldEntries.find((w) => w.id === id)?.name;
@@ -54,9 +66,27 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
           <h1>时间线</h1>
           <p className="muted">按剧情先后顺序排列事件；“时间点”可以是任意文字（如“开国三年春”）。</p>
         </div>
-        <div className="page-actions">
-          <input className="input" placeholder="搜索事件…" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Select value={filterChar} onChange={(e) => setFilterChar(e.target.value)}>
+        <button className="btn btn-primary" onClick={add}>
+          + 新建事件
+        </button>
+      </div>
+      {project.events.length > 0 && (
+        <div className="timeline-toolbar">
+          <div className="kind-filter">
+            <button className={`pill${filterKind === '' ? ' is-active' : ''}`} onClick={() => setFilterKind('')}>
+              全部 <span className="count">{project.events.length}</span>
+            </button>
+            {(Object.keys(EVENT_KIND_LABEL) as EventKind[]).map((k) => (
+              <button
+                key={k}
+                className={`pill pill-kind-${k}${filterKind === k ? ' is-active' : ''}`}
+                onClick={() => setFilterKind(filterKind === k ? '' : k)}
+              >
+                {KIND_ICON[k]} {EVENT_KIND_LABEL[k]} <span className="count">{kindCount(k)}</span>
+              </button>
+            ))}
+          </div>
+          <Select className="timeline-char-filter" value={filterChar} onChange={(e) => setFilterChar(e.target.value)}>
             <option value="">全部人物</option>
             {project.characters.map((c) => (
               <option key={c.id} value={c.id}>
@@ -64,11 +94,14 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
               </option>
             ))}
           </Select>
-          <button className="btn btn-primary" onClick={add}>
-            + 新建事件
-          </button>
+          <input
+            className="input timeline-search"
+            placeholder="搜索事件…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-      </div>
+      )}
 
       {project.events.length === 0 ? (
         <EmptyState
@@ -86,20 +119,25 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
           {events.map((e) => {
             const idx = project.events.indexOf(e);
             return (
-              <li key={e.id} className={`timeline-item importance-${e.importance}`}>
+              <li key={e.id} className={`timeline-item importance-${e.importance} kind-${e.kind}`}>
                 <div className="timeline-dot" />
                 <div className="timeline-card" onClick={() => setEditingId(e.id)}>
                   <div className="timeline-card-head">
                     <span className="timeline-time">{e.time || '未设定时间'}</span>
+                    {e.kind !== 'reality' && (
+                      <span className={`badge badge-kind-${e.kind}`}>
+                        {KIND_ICON[e.kind]} {EVENT_KIND_LABEL[e.kind]}
+                      </span>
+                    )}
                     <span className={`badge badge-${e.importance}`}>{IMPORTANCE_LABEL[e.importance]}</span>
                     <span className="spacer" />
                     <div className="card-actions" onClick={(ev) => ev.stopPropagation()}>
-                      <button className="icon-btn" disabled={idx === 0 || !!query || !!filterChar} onClick={() => reorder(e.id, -1)} title="上移">
+                      <button className="icon-btn" disabled={idx === 0 || filtering} onClick={() => reorder(e.id, -1)} title="上移">
                         ↑
                       </button>
                       <button
                         className="icon-btn"
-                        disabled={idx === project.events.length - 1 || !!query || !!filterChar}
+                        disabled={idx === project.events.length - 1 || filtering}
                         onClick={() => reorder(e.id, 1)}
                         title="下移"
                       >
@@ -147,6 +185,15 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
             <Input autoFocus value={editing.title} onChange={(e) => update(editing.id, { title: e.target.value })} />
           </Field>
           <div className="form-grid">
+            <Field label="事件类型">
+              <Select value={editing.kind} onChange={(e) => update(editing.id, { kind: e.target.value as EventKind })}>
+                {(Object.keys(EVENT_KIND_LABEL) as EventKind[]).map((k) => (
+                  <option key={k} value={k}>
+                    {KIND_ICON[k]} {EVENT_KIND_LABEL[k]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             <Field label="时间点">
               <Input value={editing.time} placeholder="如：第三纪 1024 年 / 故事开始前十年" onChange={(e) => update(editing.id, { time: e.target.value })} />
             </Field>

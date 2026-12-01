@@ -46,6 +46,7 @@ export function SearchView({ onNavigate }: { onNavigate: (module: ModuleKey, id:
         外貌: c.appearance,
         性格: c.personality,
         背景: c.background,
+        口头禅: c.catchphrase,
         备注: c.notes,
       }),
     );
@@ -58,7 +59,13 @@ export function SearchView({ onNavigate }: { onNavigate: (module: ModuleKey, id:
     project.events.forEach((e) =>
       check('timeline', e.id, e.title, { 标题: e.title, 时间点: e.time, 描述: e.description }),
     );
-    project.chapters.forEach((ch) => check('outline', ch.id, ch.title, { 标题: ch.title, 梗概: ch.synopsis }));
+    project.chapters.forEach((ch) =>
+      check('outline', ch.id, ch.title, {
+        标题: ch.title,
+        梗概: ch.synopsis,
+        伏笔: ch.foreshadows.map((f) => f.text),
+      }),
+    );
     return out;
   }, [project, q]);
 

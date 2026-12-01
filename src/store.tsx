@@ -238,10 +238,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toSave.forEach((p) => map.set(p.id, p));
         return [...map.values()].sort((a, b) => b.updatedAt - a.updatedAt);
       });
-      if (!currentId) selectProject(toSave[0].id);
+      selectProject(toSave[0].id);
       return { imported: toSave.length, replaced };
     },
-    [projects, currentId, selectProject],
+    [projects, selectProject],
   );
 
   const currentProject = useMemo(

@@ -2,6 +2,7 @@ import type {
   Chapter,
   Character,
   Faction,
+  Foreshadow,
   Project,
   TimelineEvent,
   Volume,
@@ -49,6 +50,9 @@ export function createCharacter(name = '新人物'): Character {
     relations: [],
     tags: [],
     notes: '',
+    catchphrase: '',
+    firstChapterId: null,
+    appearanceStatus: 'unseen',
   };
 }
 
@@ -78,6 +82,7 @@ export function createEvent(title = '新事件'): TimelineEvent {
     characterIds: [],
     locationIds: [],
     importance: 'normal',
+    kind: 'reality',
   };
 }
 
@@ -94,6 +99,7 @@ export function createChapter(volumeId: string, title: string): Chapter {
     characterIds: [],
     status: 'planned',
     wordCount: 0,
+    foreshadows: [],
   };
 }
 
@@ -118,6 +124,14 @@ export function normalizeProject(raw: unknown): Project | null {
     factions: arr<Faction>(r.factions).map((f) => ({ ...createFaction(), ...f })),
     events: arr<TimelineEvent>(r.events).map((e) => ({ ...createEvent(), ...e })),
     volumes: arr<Volume>(r.volumes),
-    chapters: arr<Chapter>(r.chapters).map((c) => ({ ...createChapter('', ''), ...c })),
+    chapters: arr<Chapter>(r.chapters).map((c) => ({
+      ...createChapter('', ''),
+      ...c,
+      foreshadows: arr<Partial<Foreshadow>>(c.foreshadows).map((f) => ({
+        id: typeof f.id === 'string' && f.id ? f.id : uid(),
+        text: typeof f.text === 'string' ? f.text : '',
+        resolved: !!f.resolved,
+      })),
+    })),
   };
 }

@@ -6,6 +6,8 @@ export interface CharacterRelation {
   note: string;
 }
 
+export type AppearanceStatus = 'appeared' | 'mentioned' | 'unseen';
+
 export interface Character {
   id: ID;
   name: string;
@@ -20,6 +22,11 @@ export interface Character {
   relations: CharacterRelation[];
   tags: string[];
   notes: string;
+  /** 口头禅 / 心声 */
+  catchphrase: string;
+  /** 首次出场的章节（关联大纲） */
+  firstChapterId: ID | null;
+  appearanceStatus: AppearanceStatus;
 }
 
 export interface WorldCategory {
@@ -54,6 +61,7 @@ export interface Faction {
 }
 
 export type Importance = 'low' | 'normal' | 'high';
+export type EventKind = 'reality' | 'memory' | 'dream';
 
 export interface TimelineEvent {
   id: ID;
@@ -63,6 +71,7 @@ export interface TimelineEvent {
   characterIds: ID[];
   locationIds: ID[];
   importance: Importance;
+  kind: EventKind;
 }
 
 export interface Volume {
@@ -72,6 +81,12 @@ export interface Volume {
 
 export type ChapterStatus = 'planned' | 'drafting' | 'revising' | 'done';
 
+export interface Foreshadow {
+  id: ID;
+  text: string;
+  resolved: boolean;
+}
+
 export interface Chapter {
   id: ID;
   volumeId: ID;
@@ -80,6 +95,8 @@ export interface Chapter {
   characterIds: ID[];
   status: ChapterStatus;
   wordCount: number;
+  /** 伏笔 / 待回收 */
+  foreshadows: Foreshadow[];
 }
 
 export interface Project {
@@ -109,6 +126,18 @@ export const IMPORTANCE_LABEL: Record<Importance, string> = {
   low: '次要',
   normal: '普通',
   high: '关键',
+};
+
+export const APPEARANCE_STATUS_LABEL: Record<AppearanceStatus, string> = {
+  appeared: '已出场',
+  mentioned: '仅提及',
+  unseen: '未出场',
+};
+
+export const EVENT_KIND_LABEL: Record<EventKind, string> = {
+  reality: '现实',
+  memory: '回忆',
+  dream: '梦境',
 };
 
 export const EXPORT_FORMAT = 'novel-setting-manager';

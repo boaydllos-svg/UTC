@@ -11,11 +11,11 @@
 | 模块 | 说明 |
 | --- | --- |
 | 作品管理 | 多部作品并存，新建 / 编辑 / 删除，每部作品数据彼此独立；支持导出单部或全部作品为 JSON，并可导入 |
-| 人物卡 | 姓名、别名、标签、年龄、性别、外貌、性格、背景、备注、头像（本地图片，自动压缩）、所属势力、人物关系（并显示他人对此人的关系） |
+| 人物卡 | 姓名、别名、标签、年龄、性别、外貌、性格、背景、口头禅/心声、备注、头像（本地图片，自动压缩）、所属势力、出场状态（已出场 / 仅提及 / 未出场）、首次出场章节（关联大纲）、人物关系（并显示他人对此人的关系） |
 | 世界观 | 自定义分类（默认：地点、物品、规则/体系、种族/生物、历史），每个词条含概述、详细设定与标签 |
 | 势力 / 组织 | 类型、领袖、成员（与人物卡的“所属势力”双向同步）、简介、目标、势力间关系 |
-| 时间线 | 事件按剧情顺序排列，可上下移动；记录时间点、重要程度、描述，关联人物与地点；按人物筛选 |
-| 章节大纲 | 卷 → 章 两级结构，可排序；每章含梗概、涉及人物、状态（计划中 / 写作中 / 修改中 / 已完成）、字数统计 |
+| 时间线 | 事件按剧情顺序排列，可上下移动；记录时间点、类型（现实 / 回忆 / 梦境，列表上有颜色与虚线区分）、重要程度、描述，关联人物与地点；按类型与人物筛选 |
+| 章节大纲 | 卷 → 章 两级结构，可排序；每章含梗概、涉及人物、状态（计划中 / 写作中 / 修改中 / 已完成）、字数统计、伏笔/待回收清单（每条可勾选“已回收”） |
 | 全局搜索 | 在当前作品的全部模块中按关键字搜索，点击结果直接跳转到对应条目 |
 
 ## 运行方式
@@ -46,7 +46,18 @@ npm run lint       # 代码检查
 }
 ```
 
-- 导入时支持上述完整格式、单个作品对象或作品数组；遇到相同 ID 的作品会询问是覆盖还是作为副本导入。
+- 导入时支持上述完整格式、单个作品对象或作品数组；遇到相同 ID 的作品会询问是覆盖还是作为副本导入；导入成功后自动切换到新导入的作品。
+- 旧版本导出的文件缺少的字段（如人物的 `catchphrase` / `firstChapterId` / `appearanceStatus`、事件的 `kind`、章节的 `foreshadows`）会在导入时自动补默认值。
+
+### 主要字段
+
+| 实体 | 字段 |
+| --- | --- |
+| `Character` | `name` `aliases[]` `age` `gender` `appearance` `personality` `background` `catchphrase` `notes` `avatar?` `tags[]` `factionIds[]` `relations[{targetId,type,note}]` `appearanceStatus`(`appeared`/`mentioned`/`unseen`) `firstChapterId` |
+| `WorldEntry` | `categoryId` `name` `summary` `content` `tags[]` |
+| `Faction` | `name` `type` `description` `leaderId` `memberIds[]` `goals` `relations[{targetId,type}]` |
+| `TimelineEvent` | `title` `time` `description` `characterIds[]` `locationIds[]` `importance`(`low`/`normal`/`high`) `kind`(`reality`/`memory`/`dream`) |
+| `Chapter` | `volumeId` `title` `synopsis` `characterIds[]` `status` `wordCount` `foreshadows[{id,text,resolved}]` |
 
 ## 项目结构
 

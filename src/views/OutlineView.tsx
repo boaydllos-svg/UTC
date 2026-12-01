@@ -2,13 +2,60 @@ import { useState } from 'react';
 import { useCurrentProject, useStore } from '../store';
 import { EmptyState, Field, Input, MultiPicker, Select, Textarea, confirmDelete } from '../components/ui';
 import { createChapter, createVolume } from '../lib/factories';
-import { CHAPTER_STATUS_LABEL, type Chapter, type ChapterStatus } from '../types';
+import { uid } from '../lib/utils';
+import { CHAPTER_STATUS_LABEL, type Chapter, type ChapterStatus, type Foreshadow } from '../types';
 
 function swap<T>(arr: T[], i: number, j: number): T[] {
   if (j < 0 || j >= arr.length) return arr;
   const next = [...arr];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+}
+
+function ForeshadowList({ items, onChange }: { items: Foreshadow[]; onChange: (next: Foreshadow[]) => void }) {
+  const [draft, setDraft] = useState('');
+  const pending = items.filter((f) => !f.resolved).length;
+  const add = () => {
+    const t = draft.trim();
+    if (!t) return;
+    onChange([...items, { id: uid(), text: t, resolved: false }]);
+    setDraft('');
+  };
+  const patch = (id: string, p: Partial<Foreshadow>) => onChange(items.map((f) => (f.id === id ? { ...f, ...p } : f)));
+  return (
+    <section className="subsection">
+      <div className="subsection-header">
+        <h4>
+          伏笔 / 待回收 {items.length > 0 && <span className="count">{pending} 条待回收</span>}
+        </h4>
+      </div>
+      {items.map((f) => (
+        <div key={f.id} className={`foreshadow-row${f.resolved ? ' is-resolved' : ''}`}>
+          <input
+            type="checkbox"
+            checked={f.resolved}
+            title={f.resolved ? '已回收' : '标记为已回收'}
+            onChange={(e) => patch(f.id, { resolved: e.target.checked })}
+          />
+          <input className="foreshadow-text" value={f.text} onChange={(e) => patch(f.id, { text: e.target.value })} />
+          <button className="icon-btn" aria-label="删除" onClick={() => onChange(items.filter((x) => x.id !== f.id))}>
+            ×
+          </button>
+        </div>
+      ))}
+      <div className="category-row">
+        <Input
+          value={draft}
+          placeholder="新增伏笔，回车添加"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && add()}
+        />
+        <button className="btn btn-sm" disabled={!draft.trim()} onClick={add}>
+          添加
+        </button>
+      </div>
+    </section>
+  );
 }
 
 export function OutlineView({ initialId }: { initialId?: string | null }) {
@@ -30,7 +77,16 @@ export function OutlineView({ initialId }: { initialId?: string | null }) {
     const vol = project.volumes.find((v) => v.id === id)!;
     const n = chaptersOf(id).length;
     if (!window.confirm(`删除「${vol.title}」${n ? `及其 ${n} 个章节` : ''}？`)) return;
-    updateCurrent((p) => ({ volumes: p.volumes.filter((v) => v.id !== id), chapters: p.chapters.filter((c) => c.volumeId !== id) }));
+    updateCurrent((p) => {
+      const removed = new Set(p.chapters.filter((c) => c.volumeId === id).map((c) => c.id));
+      return {
+        volumes: p.volumes.filter((v) => v.id !== id),
+        chapters: p.chapters.filter((c) => !removed.has(c.id)),
+        characters: p.characters.map((c) =>
+          c.firstChapterId && removed.has(c.firstChapterId) ? { ...c, firstChapterId: null } : c,
+        ),
+      };
+    });
   };
   const moveVolume = (id: string, dir: -1 | 1) =>
     updateCurrent((p) => {
@@ -47,7 +103,10 @@ export function OutlineView({ initialId }: { initialId?: string | null }) {
     updateCurrent((p) => ({ chapters: p.chapters.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
   const removeChapter = (ch: Chapter) => {
     if (!confirmDelete(ch.title)) return;
-    updateCurrent((p) => ({ chapters: p.chapters.filter((c) => c.id !== ch.id) }));
+    updateCurrent((p) => ({
+      chapters: p.chapters.filter((c) => c.id !== ch.id),
+      characters: p.characters.map((c) => (c.firstChapterId === ch.id ? { ...c, firstChapterId: null } : c)),
+    }));
     if (selectedId === ch.id) setSelectedId(null);
   };
   /** 章节在整张表中按卷分组存放，仅在同卷内交换相邻两章。 */
@@ -197,12 +256,16 @@ export function OutlineView({ initialId }: { initialId?: string | null }) {
             </Field>
             <Field label="本章梗概">
               <Textarea
-                rows={14}
+                rows={10}
                 value={selected.synopsis}
                 onChange={(e) => updateChapter(selected.id, { synopsis: e.target.value })}
-                placeholder="本章发生了什么、推动了哪些冲突、埋下或回收了哪些伏笔……"
+                placeholder="本章发生了什么、推动了哪些冲突……"
               />
             </Field>
+            <ForeshadowList
+              items={selected.foreshadows}
+              onChange={(foreshadows) => updateChapter(selected.id, { foreshadows })}
+            />
           </div>
         ) : (
           <EmptyState

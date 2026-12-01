@@ -18,7 +18,12 @@ import {
 } from '../components/ui';
 import { createCharacter } from '../lib/factories';
 import { includesQuery, readFileAsDataURL, shrinkImage } from '../lib/utils';
-import type { Character, CharacterRelation } from '../types';
+import {
+  APPEARANCE_STATUS_LABEL,
+  type AppearanceStatus,
+  type Character,
+  type CharacterRelation,
+} from '../types';
 
 export function CharactersView({ initialId }: { initialId?: string | null }) {
   const project = useCurrentProject();
@@ -94,7 +99,14 @@ export function CharactersView({ initialId }: { initialId?: string | null }) {
                 onClick={() => setSelectedId(c.id)}
                 leading={<Avatar character={c} size={36} />}
                 title={c.name}
-                subtitle={[c.gender, c.age && `${c.age}岁`, ...c.aliases.slice(0, 2)].filter(Boolean).join(' · ')}
+                subtitle={[
+                  c.gender,
+                  formatAge(c.age),
+                  c.appearanceStatus !== 'appeared' && APPEARANCE_STATUS_LABEL[c.appearanceStatus],
+                  ...c.aliases.slice(0, 2),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               />
             ))}
           </div>
@@ -123,6 +135,13 @@ export function CharactersView({ initialId }: { initialId?: string | null }) {
       }
     />
   );
+}
+
+/** 仅纯数字年龄追加“岁”，自由文本（如“三十出头”“文中未明示”）原样显示。 */
+function formatAge(age: string): string {
+  const t = age.trim();
+  if (!t) return '';
+  return /^\d+$/.test(t) ? `${t}岁` : t;
 }
 
 export function Avatar({ character, size = 40 }: { character: Character; size?: number }) {
@@ -221,7 +240,44 @@ function CharacterEditor({
             emptyText="请先在“势力”模块中创建"
           />
         </Field>
+        <Field label="出场状态">
+          <Select
+            value={c.appearanceStatus}
+            onChange={(e) => onChange({ appearanceStatus: e.target.value as AppearanceStatus })}
+          >
+            {(Object.keys(APPEARANCE_STATUS_LABEL) as AppearanceStatus[]).map((k) => (
+              <option key={k} value={k}>
+                {APPEARANCE_STATUS_LABEL[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="首次出场章节" hint="关联大纲">
+          <Select value={c.firstChapterId ?? ''} onChange={(e) => onChange({ firstChapterId: e.target.value || null })}>
+            <option value="">（未设定）</option>
+            {project.volumes.map((v) => (
+              <optgroup key={v.id} label={v.title}>
+                {project.chapters
+                  .filter((ch) => ch.volumeId === v.id)
+                  .map((ch) => (
+                    <option key={ch.id} value={ch.id}>
+                      {ch.title}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </Select>
+        </Field>
       </div>
+
+      <Field label="口头禅 / 心声">
+        <Textarea
+          rows={2}
+          value={c.catchphrase}
+          onChange={(e) => onChange({ catchphrase: e.target.value })}
+          placeholder="常挂在嘴边的话，或反复出现的内心独白"
+        />
+      </Field>
 
       <Field label="外貌">
         <Textarea rows={3} value={c.appearance} onChange={(e) => onChange({ appearance: e.target.value })} />
