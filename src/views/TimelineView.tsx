@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCurrentProject, useStore } from '../store';
 import { EmptyState, Field, Input, Modal, MultiPicker, Select, Textarea, confirmDelete } from '../components/ui';
 import { createEvent } from '../lib/factories';
+import { dropEntityRefs, withoutEventLink } from '../lib/graph';
 import { includesQuery } from '../lib/utils';
+import { TimelineAxis } from './TimelineAxis';
 import {
   EVENT_KIND_LABEL,
   IMPORTANCE_LABEL,
@@ -28,6 +30,14 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
   const [query, setQuery] = useState('');
   const [filterChar, setFilterChar] = useState('');
   const [filterKind, setFilterKind] = useState<EventKind | ''>('');
+  const [view, setView] = useState<'axis' | 'list'>(() =>
+    localStorage.getItem('nsm:timelineView') === 'list' ? 'list' : 'axis',
+  );
+  useEffect(() => localStorage.setItem('nsm:timelineView', view), [view]);
+  const tracks = useMemo(
+    () => [...new Set(project.events.map((e) => e.track).filter(Boolean))],
+    [project.events],
+  );
   const filtering = !!query || !!filterChar || !!filterKind;
 
   const events = project.events.filter(
@@ -50,7 +60,10 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
     updateCurrent((p) => ({ events: p.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
   const remove = (e: TimelineEvent) => {
     if (!confirmDelete(e.title)) return;
-    updateCurrent((p) => ({ events: p.events.filter((x) => x.id !== e.id) }));
+    updateCurrent((p) => ({
+      events: p.events.filter((x) => x.id !== e.id).map((x) => withoutEventLink(x, e.id)),
+      ...dropEntityRefs(p, e.id),
+    }));
     setEditingId(null);
   };
   const reorder = (id: string, dir: -1 | 1) =>
@@ -66,11 +79,24 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
           <h1>时间线</h1>
           <p className="muted">按剧情先后顺序排列事件；“时间点”可以是任意文字（如“开国三年春”）。</p>
         </div>
-        <button className="btn btn-primary" onClick={add}>
-          + 新建事件
-        </button>
+        <div className="page-actions">
+          <div className="segmented">
+            <button className={view === 'axis' ? 'is-active' : ''} onClick={() => setView('axis')}>
+              时间轴
+            </button>
+            <button className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')}>
+              列表
+            </button>
+          </div>
+          <button className="btn btn-primary" onClick={add}>
+            + 新建事件
+          </button>
+        </div>
       </div>
-      {project.events.length > 0 && (
+      {project.events.length > 0 && view === 'axis' && (
+        <TimelineAxis onOpen={setEditingId} />
+      )}
+      {project.events.length > 0 && view === 'list' && (
         <div className="timeline-toolbar">
           <div className="kind-filter">
             <button className={`pill${filterKind === '' ? ' is-active' : ''}`} onClick={() => setFilterKind('')}>
@@ -114,7 +140,7 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
             </button>
           }
         />
-      ) : (
+      ) : view === 'axis' ? null : (
         <ol className="timeline">
           {events.map((e) => {
             const idx = project.events.indexOf(e);
@@ -196,6 +222,19 @@ export function TimelineView({ initialId }: { initialId?: string | null }) {
             </Field>
             <Field label="时间点">
               <Input value={editing.time} placeholder="如：第三纪 1024 年 / 故事开始前十年" onChange={(e) => update(editing.id, { time: e.target.value })} />
+            </Field>
+            <Field label="支线 / 泳道" hint="留空为主线">
+              <Input
+                list="track-presets"
+                value={editing.track}
+                placeholder="如 A线、B线、W0"
+                onChange={(e) => update(editing.id, { track: e.target.value })}
+              />
+              <datalist id="track-presets">
+                {tracks.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
             </Field>
             <Field label="重要程度">
               <Select value={editing.importance} onChange={(e) => update(editing.id, { importance: e.target.value as Importance })}>

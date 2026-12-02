@@ -1,8 +1,11 @@
 import type {
   Chapter,
   Character,
+  EventLink,
   Faction,
   Foreshadow,
+  GraphLink,
+  NodePosition,
   Project,
   TimelineEvent,
   Volume,
@@ -33,6 +36,8 @@ export function createProject(name: string, genre = '', summary = ''): Project {
     events: [],
     volumes: [],
     chapters: [],
+    links: [],
+    graphPositions: {},
   };
 }
 
@@ -83,6 +88,8 @@ export function createEvent(title = '新事件'): TimelineEvent {
     locationIds: [],
     importance: 'normal',
     kind: 'reality',
+    track: '',
+    links: [],
   };
 }
 
@@ -101,6 +108,16 @@ export function createChapter(volumeId: string, title: string): Chapter {
     wordCount: 0,
     foreshadows: [],
   };
+}
+
+function normalizePositions(raw: unknown): Record<string, NodePosition> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, NodePosition> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const p = v as Partial<NodePosition> | null;
+    if (p && typeof p.x === 'number' && typeof p.y === 'number') out[k] = { x: p.x, y: p.y };
+  }
+  return out;
 }
 
 /** 对导入的数据做宽松校验与字段补全，防止旧版本/手改 JSON 缺字段导致崩溃。 */
@@ -122,7 +139,18 @@ export function normalizeProject(raw: unknown): Project | null {
     worldCategories: categories.length ? categories : createWorldCategories(),
     worldEntries: arr<WorldEntry>(r.worldEntries).map((e) => ({ ...createWorldEntry(''), ...e })),
     factions: arr<Faction>(r.factions).map((f) => ({ ...createFaction(), ...f })),
-    events: arr<TimelineEvent>(r.events).map((e) => ({ ...createEvent(), ...e })),
+    events: arr<TimelineEvent>(r.events).map((e) => ({
+      ...createEvent(),
+      ...e,
+      track: typeof e.track === 'string' ? e.track : '',
+      links: arr<Partial<EventLink>>(e.links)
+        .filter((l) => typeof l.targetId === 'string')
+        .map((l) => ({
+          id: typeof l.id === 'string' && l.id ? l.id : uid(),
+          targetId: l.targetId!,
+          type: typeof l.type === 'string' ? l.type : '',
+        })),
+    })),
     volumes: arr<Volume>(r.volumes),
     chapters: arr<Chapter>(r.chapters).map((c) => ({
       ...createChapter('', ''),
@@ -133,5 +161,15 @@ export function normalizeProject(raw: unknown): Project | null {
         resolved: !!f.resolved,
       })),
     })),
+    links: arr<Partial<GraphLink>>(r.links)
+      .filter((l) => typeof l.sourceId === 'string' && typeof l.targetId === 'string')
+      .map((l) => ({
+        id: typeof l.id === 'string' && l.id ? l.id : uid(),
+        sourceId: l.sourceId!,
+        targetId: l.targetId!,
+        type: typeof l.type === 'string' ? l.type : '',
+        note: typeof l.note === 'string' ? l.note : '',
+      })),
+    graphPositions: normalizePositions(r.graphPositions),
   };
 }

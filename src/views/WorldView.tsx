@@ -3,6 +3,7 @@ import { useCurrentProject, useStore } from '../store';
 import { DetailHeader, ListDetailLayout, ListItem } from '../components/ListDetailLayout';
 import { EmptyState, Field, Input, Modal, Select, TagInput, Textarea, confirmDelete } from '../components/ui';
 import { createWorldEntry } from '../lib/factories';
+import { dropEntityRefs } from '../lib/graph';
 import { includesQuery, uid } from '../lib/utils';
 import type { WorldEntry } from '../types';
 
@@ -47,6 +48,7 @@ export function WorldView({ initialId }: { initialId?: string | null }) {
     updateCurrent((p) => ({
       worldEntries: p.worldEntries.filter((x) => x.id !== e.id),
       events: p.events.map((ev) => ({ ...ev, locationIds: ev.locationIds.filter((id) => id !== e.id) })),
+      ...dropEntityRefs(p, e.id),
     }));
     if (selectedId === e.id) setSelectedId(null);
   };

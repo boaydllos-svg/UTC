@@ -63,6 +63,13 @@ export interface Faction {
 export type Importance = 'low' | 'normal' | 'high';
 export type EventKind = 'reality' | 'memory' | 'dream';
 
+/** 事件之间的有向关联（因果 / 伏笔 / 呼应…） */
+export interface EventLink {
+  id: ID;
+  targetId: ID;
+  type: string;
+}
+
 export interface TimelineEvent {
   id: ID;
   title: string;
@@ -72,6 +79,23 @@ export interface TimelineEvent {
   locationIds: ID[];
   importance: Importance;
   kind: EventKind;
+  /** 支线 / 泳道，如 A线、B线、W0；空字符串表示主线 */
+  track: string;
+  links: EventLink[];
+}
+
+/** 任意两个实体（人物 / 势力 / 词条 / 事件）之间的通用关联 */
+export interface GraphLink {
+  id: ID;
+  sourceId: ID;
+  targetId: ID;
+  type: string;
+  note: string;
+}
+
+export interface NodePosition {
+  x: number;
+  y: number;
 }
 
 export interface Volume {
@@ -113,6 +137,9 @@ export interface Project {
   events: TimelineEvent[];
   volumes: Volume[];
   chapters: Chapter[];
+  links: GraphLink[];
+  /** 关系图谱中各节点的位置（键为实体 ID） */
+  graphPositions: Record<ID, NodePosition>;
 }
 
 export const CHAPTER_STATUS_LABEL: Record<ChapterStatus, string> = {

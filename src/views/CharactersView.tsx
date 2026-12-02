@@ -17,6 +17,7 @@ import {
   confirmDelete,
 } from '../components/ui';
 import { createCharacter } from '../lib/factories';
+import { dropEntityRefs } from '../lib/graph';
 import { includesQuery, readFileAsDataURL, shrinkImage } from '../lib/utils';
 import {
   APPEARANCE_STATUS_LABEL,
@@ -81,6 +82,7 @@ export function CharactersView({ initialId }: { initialId?: string | null }) {
       })),
       events: p.events.map((e) => ({ ...e, characterIds: e.characterIds.filter((id) => id !== c.id) })),
       chapters: p.chapters.map((ch) => ({ ...ch, characterIds: ch.characterIds.filter((id) => id !== c.id) })),
+      ...dropEntityRefs(p, c.id),
     }));
     if (selectedId === c.id) setSelectedId(null);
   };

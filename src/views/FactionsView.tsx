@@ -3,6 +3,7 @@ import { useCurrentProject, useStore } from '../store';
 import { DetailHeader, ListDetailLayout, ListItem, ListToolbar } from '../components/ListDetailLayout';
 import { EmptyState, Field, Input, MultiPicker, Select, Textarea, confirmDelete } from '../components/ui';
 import { createFaction } from '../lib/factories';
+import { dropEntityRefs } from '../lib/graph';
 import { includesQuery } from '../lib/utils';
 import type { Faction } from '../types';
 
@@ -45,6 +46,7 @@ export function FactionsView({ initialId }: { initialId?: string | null }) {
     updateCurrent((p) => ({
       factions: p.factions.filter((x) => x.id !== f.id).map((x) => ({ ...x, relations: x.relations.filter((r) => r.targetId !== f.id) })),
       characters: p.characters.map((c) => ({ ...c, factionIds: c.factionIds.filter((id) => id !== f.id) })),
+      ...dropEntityRefs(p, f.id),
     }));
     if (selectedId === f.id) setSelectedId(null);
   };

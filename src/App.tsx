@@ -5,6 +5,7 @@ import { ProjectsView } from './views/ProjectsView';
 import { CharactersView } from './views/CharactersView';
 import { WorldView } from './views/WorldView';
 import { FactionsView } from './views/FactionsView';
+import { GraphView } from './views/GraphView';
 import { TimelineView } from './views/TimelineView';
 import { OutlineView } from './views/OutlineView';
 import { SearchView } from './views/SearchView';
@@ -75,7 +76,7 @@ export default function App() {
                 >
                   <span className="nav-icon">{m.icon}</span>
                   {m.label}
-                  {currentProject && m.key !== 'projects' && m.key !== 'search' && (
+                  {currentProject && m.key !== 'projects' && m.key !== 'search' && m.key !== 'graph' && (
                     <span className="nav-count">{countOf(m.key, currentProject)}</span>
                   )}
                 </button>
@@ -102,6 +103,7 @@ export default function App() {
         {currentProject && active === 'characters' && <CharactersView key={viewKey} initialId={route.focusId} />}
         {currentProject && active === 'world' && <WorldView key={viewKey} initialId={route.focusId} />}
         {currentProject && active === 'factions' && <FactionsView key={viewKey} initialId={route.focusId} />}
+        {currentProject && active === 'graph' && <GraphView key={viewKey} onNavigate={go} />}
         {currentProject && active === 'timeline' && <TimelineView key={viewKey} initialId={route.focusId} />}
         {currentProject && active === 'outline' && <OutlineView key={viewKey} initialId={route.focusId} />}
         {currentProject && active === 'search' && <SearchView key={viewKey} onNavigate={go} />}

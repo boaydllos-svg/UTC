@@ -1029,6 +1029,315 @@ button:disabled {
   background: #2bb673;
 }
 
+/* ---------- 分段切换 ---------- */
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  color: var(--text-2);
+}
+.segmented button.is-active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---------- 图谱 / 时间轴（React Flow） ---------- */
+
+.flow-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+}
+.graph-wrap {
+  height: 100%;
+}
+.axis-wrap {
+  height: calc(100vh - 130px);
+  min-height: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.flow-wrap .react-flow__attribution {
+  display: none;
+}
+.flow-hint {
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.graph-wrap .react-flow__panel.top.left {
+  margin-top: 8px;
+}
+.graph-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 8px 10px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  max-width: calc(100% - 32px);
+}
+.graph-search {
+  width: 160px;
+  padding: 5px 10px;
+}
+
+.g-handle,
+.axis-handle {
+  width: 10px !important;
+  height: 10px !important;
+  background: var(--primary) !important;
+  border: 2px solid #fff !important;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.g-node:hover .g-handle,
+.axis-card:hover .g-handle {
+  opacity: 1;
+}
+
+.g-drop-area {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  opacity: 0;
+  pointer-events: none !important;
+}
+.g-drop-area.is-on {
+  pointer-events: all !important;
+}
+.g-minimap {
+  width: 220px !important;
+  height: 150px !important;
+}
+.g-node {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  min-width: 150px;
+  max-width: 220px;
+  cursor: grab;
+  transition:
+    opacity 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.g-node.is-selected {
+  box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow);
+}
+.g-node.is-dim {
+  opacity: 0.18;
+}
+.g-node.is-hit {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px #ffe58a, var(--shadow);
+}
+.g-node-text {
+  min-width: 0;
+}
+.g-node-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-node-sub {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-icon {
+  font-size: 22px;
+}
+.g-char {
+  border-color: #b9c4ff;
+}
+.g-char.status-mentioned {
+  border-style: dashed;
+}
+.g-char.status-unseen {
+  border-style: dotted;
+  opacity: 0.75;
+}
+.g-char.status-unseen .avatar-fallback {
+  filter: grayscale(0.8);
+}
+.g-faction {
+  border-color: #f1b3ad;
+  background: #fff8f7;
+  border-radius: 8px;
+}
+.g-world {
+  border-color: #a9dcc3;
+  background: #f4fbf7;
+  border-radius: 20px;
+}
+.g-event {
+  border-color: #cdbcff;
+  background: #faf7ff;
+}
+.g-event.kind-dream {
+  border-style: dashed;
+}
+.g-event.kind-memory {
+  border-color: #f0c98a;
+  background: #fffaf2;
+  border-style: dashed;
+}
+
+.react-flow__edge.g-edge .react-flow__edge-path {
+  stroke: #9aa3b5;
+  stroke-width: 1.6;
+}
+.react-flow__edge.g-edge-rel .react-flow__edge-path {
+  stroke: var(--primary);
+}
+.react-flow__edge.g-edge-frel .react-flow__edge-path {
+  stroke: #c0392b;
+}
+.react-flow__edge.g-edge-fac .react-flow__edge-path {
+  stroke: #d99a93;
+  stroke-dasharray: 4 3;
+}
+.react-flow__edge.g-edge-evc .react-flow__edge-path,
+.react-flow__edge.g-edge-evl .react-flow__edge-path {
+  stroke: #b7a3f5;
+  stroke-dasharray: 2 4;
+}
+.react-flow__edge.g-edge-link .react-flow__edge-path {
+  stroke: #2e9e6b;
+}
+.react-flow__edge.is-dim {
+  opacity: 0.12;
+}
+.react-flow__edge-text {
+  font-size: 11px;
+  fill: var(--text-2);
+}
+.react-flow__edge-textbg {
+  fill: var(--surface);
+}
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 2.6;
+}
+
+/* 时间轴 */
+.axis-lane {
+  background: rgba(79, 109, 245, 0.035);
+  border-top: 1px dashed var(--border);
+  position: relative;
+  pointer-events: none;
+}
+.axis-lane:nth-child(even) {
+  background: transparent;
+}
+.axis-lane-label {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface-2);
+  padding: 2px 10px;
+  border-radius: 99px;
+}
+.axis-card {
+  position: relative;
+  width: 220px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #b9c4ff;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: grab;
+}
+.axis-card.is-selected {
+  box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow);
+}
+.axis-card.kind-memory {
+  border-color: #f0c98a;
+  border-style: dashed;
+  background: linear-gradient(135deg, #fffbf3, var(--surface));
+}
+.axis-card.kind-dream {
+  border-color: #c7b3ff;
+  border-style: dashed;
+  background: linear-gradient(135deg, #fbf9ff, var(--surface));
+}
+.axis-card.importance-high {
+  border-left-width: 6px;
+}
+.axis-card-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.axis-time {
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.axis-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.axis-meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.react-flow__edge.axis-edge .react-flow__edge-path {
+  stroke: #2e9e6b;
+  stroke-width: 1.8;
+}
+.link-modal-desc {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
 /* ---------- 搜索 ---------- */
 
 .search-input {
